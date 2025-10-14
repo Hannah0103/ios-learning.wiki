@@ -1,3 +1,15 @@
+
+iOS GCD | Android 对应方案
+-- | --
+dispatch_async(main_queue) | Handler(Looper.getMainLooper()).post()
+dispatch_async(global_queue) | ExecutorService.submit()
+dispatch_after | Handler.postDelayed()
+dispatch_once | synchronized + volatile
+dispatch_apply | CompletableFuture.allOf()
+dispatch_group | CountDownLatch / CompletableFuture
+
+
+
 ## GCD (Grand Central Dispatch)
 **1. 队列类型**
 ```
