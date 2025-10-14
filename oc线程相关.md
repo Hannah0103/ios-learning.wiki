@@ -56,7 +56,7 @@ dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 });
 ```
 
-**5.一次性执行**
+**5.一次性执行(同步)**
 ```
 // 确保代码只执行一次（线程安全的单例模式）
 static dispatch_once_t onceToken;
@@ -66,7 +66,7 @@ dispatch_once(&onceToken, ^{
 });
 ```
 
-**6. 批量任务处理**
+**6. 批量任务处理(同步)**
 ```
 // dispatch_apply：并发执行多个相似任务
 dispatch_apply(10, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^(size_t index) {
@@ -89,10 +89,13 @@ dispatch_group_async(group, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DE
     NSLog(@"任务2");
 });
 
-// 等待组内所有任务完成
+// 1. 等待组内所有任务完成，这个是异步的
 dispatch_group_notify(group, dispatch_get_main_queue(), ^{
     NSLog(@"所有任务完成");
 });
+
+// 2. 另外一个同步方法，阻塞当前线程，等待组内所有任务完成
+dispatch_group_wait(group, DISPATCH_TIME_FOREVER);
 ```
 
 **8.手动管理组任务**
@@ -345,7 +348,7 @@ for (int i = 0; i < 10; i++) {
 ```
 ==========================================
 ## Android对比：
-### 1. Handler + Looper（最接近 GCD）
+** 1. Handler + Looper（最接近 GCD）**
 ```
 // 类似 dispatch_async 到主队列
 Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -358,7 +361,7 @@ mainHandler.post(new Runnable() {
 });
 ```
 
-### 后台线程执行
+**2. 后台线程执行**
 ```
 // 类似 dispatch_async 到全局队列
 Handler backgroundHandler = new Handler(Looper.getMainLooper());
@@ -379,7 +382,7 @@ new Thread(new Runnable() {
 }).start();
 ```
 
-**HandlerThread（自定义队列）**
+**3.HandlerThread（自定义队列）**
 ```
 // 类似自定义串行队列
 HandlerThread handlerThread = new HandlerThread("BackgroundThread");
@@ -394,7 +397,7 @@ backgroundHandler.post(new Runnable() {
 });
 ```
 
-**2. ThreadPoolExecutor（并发队列）**
+**4. ThreadPoolExecutor（并发队列）**
 > 类似全局并发队列
 ```
 // 创建线程池（类似并发队列）
@@ -412,7 +415,7 @@ executor.submit(new Runnable() {
 executor.shutdown();
 ```
 
-**不同类型的线程池**
+**5. 不同类型的线程池**
 ```
 // 固定大小线程池
 ExecutorService fixedPool = Executors.newFixedThreadPool(4);
@@ -425,4 +428,34 @@ ExecutorService singlePool = Executors.newSingleThreadExecutor();
 
 // 定时任务线程池
 ScheduledExecutorService scheduledPool = Executors.newScheduledThreadPool(2);
+```
+
+**6. Handler 延迟执行**
+```
+// 类似 dispatch_after
+Handler handler = new Handler(Looper.getMainLooper());
+handler.postDelayed(new Runnable() {
+    @Override
+    public void run() {
+        Log.d("TAG", "2秒后执行");
+    }
+}, 2000);
+```
+
+7.一次性执行（单例模式）
+```
+public class Singleton {
+    private static volatile Singleton instance;
+    
+    public static Singleton getInstance() {
+        if (instance == null) {
+            synchronized (Singleton.class) {
+                if (instance == null) {
+                    instance = new Singleton();
+                }
+            }
+        }
+        return instance;
+    }
+}
 ```
