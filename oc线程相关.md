@@ -16,13 +16,13 @@ dispatch_group | CountDownLatch / CompletableFuture
 // 主队列（串行，主线程）
 dispatch_queue_t mainQueue = dispatch_get_main_queue();
 
-// 全局并发队列
+// 全局并发队列（并发，后台线程）
 dispatch_queue_t globalQueue = dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0);
 
-// 自定义串行队列
+// 自定义串行队列（串行，后台线程）
 dispatch_queue_t serialQueue = dispatch_queue_create("com.example.serial", DISPATCH_QUEUE_SERIAL);
 
-// 自定义并发队列
+// 自定义并发队列（并发，后台线程）
 dispatch_queue_t concurrentQueue = dispatch_queue_create("com.example.concurrent", DISPATCH_QUEUE_CONCURRENT);
 ```
 
