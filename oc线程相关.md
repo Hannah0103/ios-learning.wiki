@@ -1,4 +1,4 @@
-### GCD (Grand Central Dispatch)
+## GCD (Grand Central Dispatch)
 **1. 队列类型**
 ```
 // 主队列（串行，主线程）
@@ -40,7 +40,7 @@ dispatch_sync(serialQueue, ^{
 // dispatch_sync(dispatch_get_main_queue(), ^{}); // 死锁！
 ```
 
-### NSOperation 和 NSOperationQueue
+## NSOperation 和 NSOperationQueue
 ```
 // 创建操作队列
 NSOperationQueue *operationQueue = [[NSOperationQueue alloc] init];
@@ -100,6 +100,91 @@ NSOperation *operation2 = [NSBlockOperation blockOperationWithBlock:^{
 
 @end
 
+```
+
+## NSThread 直接使用
+**1. 创建和启动线程**
+```
+// 方式1：detachNewThreadSelector
+[NSThread detachNewThreadSelector:@selector(backgroundTask) 
+                         toTarget:self 
+                       withObject:nil];
+
+// 方式2：创建线程对象
+NSThread *thread = [[NSThread alloc] initWithTarget:self 
+                                            selector:@selector(backgroundTask) 
+                                              object:nil];
+[thread start];
+
+// 方式3：performSelectorInBackground
+[self performSelectorInBackground:@selector(backgroundTask) withObject:nil];
+```
+
+**2. 线程间通信**
+```
+- (void)backgroundTask {
+    // 子线程执行
+    NSData *result = [self processData];
+    
+    // 回到主线程
+    [self performSelectorOnMainThread:@selector(updateUI:) 
+                           withObject:result 
+                        waitUntilDone:NO];
+}
+
+- (void)updateUI:(NSData *)data {
+    // 主线程更新 UI
+    self.imageView.image = [UIImage imageWithData:data];
+}
+```
+
+### 线程安全
+1. @synchronized 同步锁
+```
+@interface Counter : NSObject
+@property (nonatomic, assign) NSInteger count;
+@end
+
+@implementation Counter
+
+- (void)increment {
+    @synchronized(self) {
+        self.count++;
+    }
+}
+
+- (NSInteger)getCount {
+    @synchronized(self) {
+        return self.count;
+    }
+}
+
+@end
+```
+
+2. NSLock
+```
+@interface SafeCounter : NSObject
+@property (nonatomic, strong) NSLock *lock;
+@property (nonatomic, assign) NSInteger count;
+@end
+
+@implementation SafeCounter
+
+- (instancetype)init {
+    if (self = [super init]) {
+        _lock = [[NSLock alloc] init];
+    }
+    return self;
+}
+
+- (void)increment {
+    [self.lock lock];
+    self.count++;
+    [self.lock unlock];
+}
+
+@end
 ```
 
 
