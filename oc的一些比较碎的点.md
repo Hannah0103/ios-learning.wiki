@@ -7,7 +7,6 @@ copy | 浅拷贝-不可变 | 深拷贝-不可变 | 浅拷贝-不可变 | 深拷�
 mutableCopy | 深拷贝-可变 | 深拷贝-可变 | 深拷贝-可变 | 深拷贝-可变
 
 1. copy和mutableCopy是foundation框架下的两种拷贝方式;
- 
 *   copy：返回一个不可变对象
 *   mutableCopy：返回一个可变对象
 
