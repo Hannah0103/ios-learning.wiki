@@ -17,27 +17,133 @@ dispatch_queue_t concurrentQueue = dispatch_queue_create("com.example.concurrent
 **2. 异步执行**
 ```
 // 异步执行耗时任务
+NSLog(@"1. 开始");
 dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+   NSLog(@"3. 异步任务执行（子线程）");
     // 耗时操作
     NSData *data = [self downloadLargeFile];
-    
+    NSLog(@"4. 异步任务完成");
+
     // 回到主线程更新 UI
     dispatch_async(dispatch_get_main_queue(), ^{
         [self updateUIWithData:data];
     });
 });
+NSLog(@"2. 立即执行，不等待异步任务");
+
+// 输出顺序：1 -> 2 -> 3 -> 4
 ```
 
 **3. 同步执行**
 ```
 // 同步执行（会阻塞当前线程）
 dispatch_sync(serialQueue, ^{
-    // 同步任务
+      NSLog(@"同步任务");
     [self criticalOperation];
 });
+NSLog(@"等待任务完成后执行"); 
 
 // 注意：不要在主线程同步执行主队列任务（死锁）
 // dispatch_sync(dispatch_get_main_queue(), ^{}); // 死锁！
+```
+
+**4. 延迟执行**
+```
+// 延迟执行（异步）
+dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)), 
+               dispatch_get_main_queue(), ^{
+    NSLog(@"2秒后执行");
+});
+```
+
+**5.一次性执行**
+```
+// 确保代码只执行一次（线程安全的单例模式）
+static dispatch_once_t onceToken;
+dispatch_once(&onceToken, ^{
+    NSLog(@"只执行一次");
+    // 初始化单例对象
+});
+```
+
+**6. 批量任务处理**
+```
+// dispatch_apply：并发执行多个相似任务
+dispatch_apply(10, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^(size_t index) {
+    NSLog(@"处理第 %zu 个任务", index);
+});
+NSLog(@"所有任务完成"); // 等待所有任务完成后执行
+```
+
+**7. 组任务管理**
+```
+// 创建调度组
+dispatch_group_t group = dispatch_group_create();
+
+// 添加任务到组
+dispatch_group_async(group, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+    NSLog(@"任务1");
+});
+
+dispatch_group_async(group, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+    NSLog(@"任务2");
+});
+
+// 等待组内所有任务完成
+dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+    NSLog(@"所有任务完成");
+});
+```
+
+**8.手动管理组任务**
+```
+dispatch_group_t group = dispatch_group_create();
+
+// 手动进入组
+dispatch_group_enter(group);
+dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+    // 异步任务
+    [self networkRequest:^{
+        dispatch_group_leave(group); // 手动离开组
+    }];
+});
+
+dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+    NSLog(@"异步任务完成");
+});
+```
+
+**9.栅栏函数**
+```
+dispatch_queue_t concurrentQueue = dispatch_queue_create("concurrent", DISPATCH_QUEUE_CONCURRENT);
+
+dispatch_async(concurrentQueue, ^{ NSLog(@"任务1"); });
+dispatch_async(concurrentQueue, ^{ NSLog(@"任务2"); });
+
+// 栅栏：等待前面任务完成，阻止后面任务执行
+dispatch_barrier_async(concurrentQueue, ^{
+    NSLog(@"栅栏任务");
+});
+
+dispatch_async(concurrentQueue, ^{ NSLog(@"任务3"); });
+// 执行顺序：任务1、任务2 -> 栅栏任务 -> 任务3
+```
+
+**10.信号量**
+```
+// 创建信号量
+dispatch_semaphore_t semaphore = dispatch_semaphore_create(2); // 允许2个并发
+
+for (int i = 0; i < 10; i++) {
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER); // 等待信号
+        
+        NSLog(@"执行任务 %d", i);
+        [NSThread sleepForTimeInterval:1];
+        
+        dispatch_semaphore_signal(semaphore); // 释放信号
+    });
+}
 ```
 
 ## NSOperation 和 NSOperationQueue
@@ -187,7 +293,56 @@ NSThread *thread = [[NSThread alloc] initWithTarget:self
 @end
 ```
 
+3. dispatch_semaphore
+```
+// 信号量控制并发数
+dispatch_semaphore_t semaphore = dispatch_semaphore_create(2); // 最多2个并发
 
+for (int i = 0; i < 10; i++) {
+    dispatch_async(globalQueue, ^{
+        dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
+        
+        // 执行任务
+        [self performTask:i];
+        
+        dispatch_semaphore_signal(semaphore);
+    });
+}
+```
+
+## 实际应用场景
+1. 网络请求
+```
+- (void)loadDataFromServer {
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        // 网络请求
+        NSData *data = [NSData dataWithContentsOfURL:self.url];
+        
+        dispatch_async(dispatch_get_main_queue(), ^{
+            // 更新 UI
+            [self.tableView reloadData];
+        });
+    });
+}
+```
+
+2. 图片处理
+```
+- (void)processImages:(NSArray *)images {
+    NSOperationQueue *queue = [[NSOperationQueue alloc] init];
+    queue.maxConcurrentOperationCount = 3;
+    
+    for (UIImage *image in images) {
+        [queue addOperationWithBlock:^{
+            UIImage *processedImage = [self applyFilterToImage:image];
+            
+            [[NSOperationQueue mainQueue] addOperationWithBlock:^{
+                [self displayProcessedImage:processedImage];
+            }];
+        }];
+    }
+}
+```
 ==========================================
 ## Android对比：
 ### 1. Handler + Looper（最接近 GCD）
