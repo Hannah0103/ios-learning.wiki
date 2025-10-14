@@ -8,8 +8,8 @@ mutableCopy | 深拷贝-可变 | 深拷贝-可变 | 深拷贝-可变 | 深拷贝
 
 1. copy和mutableCopy是foundation框架下的两种拷贝方式;
  
-  copy：返回一个不可变对象
-  mutableCopy：返回一个可变对象
+*   copy：返回一个不可变对象
+*   mutableCopy：返回一个可变对象
 
 2. 非容器对象
 不可变：NSString、NSNumber 等
