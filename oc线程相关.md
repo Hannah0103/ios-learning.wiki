@@ -360,7 +360,7 @@ for (int i = 0; i < 10; i++) {
 ```
 ==========================================
 ## Android对比：
-** 1. Handler + Looper（最接近 GCD）**
+**1. Handler + Looper（最接近 GCD）**
 ```
 // 类似 dispatch_async 到主队列
 Handler mainHandler = new Handler(Looper.getMainLooper());
